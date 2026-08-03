@@ -1,0 +1,344 @@
+-- ==========================================
+-- ⚡ HLURZER SCRIPT MM2 (ULTIMATE + MULTILANG)
+-- ==========================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = Workspace.CurrentCamera
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Очистка старых копий
+if PlayerGui:FindFirstChild("HlurzerMM2") then
+    PlayerGui.HlurzerMM2:Destroy()
+end
+
+-- Состояния и настройки
+local Config = {
+    ESP = false,
+    Aimbot = false,
+    Speed = false,
+    Noclip = false,
+    AutoShoot = false,
+    Lang = "RU" -- "RU" или "EN"
+}
+
+-- Словари для перевода
+local Texts = {
+    RU = {
+        Title = "⚡ HLURZER SCRIPT MM2",
+        ESP = "ESP (Подсветка)",
+        Aimbot = "Умная Автонаводка",
+        Speed = "Скорость (Speed)",
+        Noclip = "Noclip (Сквозь стены)",
+        AutoShoot = "Авто-стрельба по Убийце",
+        ON = "ВКЛ",
+        OFF = "ВЫКЛ"
+    },
+    EN = {
+        Title = "⚡ HLURZER SCRIPT MM2",
+        ESP = "ESP (Highlights)",
+        Aimbot = "Smart Aimbot",
+        Speed = "Speedhack",
+        Noclip = "Noclip (Walk through walls)",
+        AutoShoot = "Auto-Shoot Murderer",
+        ON = "ON",
+        OFF = "OFF"
+    }
+}
+
+-- 🎨 ИНТЕРФЕЙС
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "HlurzerMM2"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
+
+-- Кнопка "H" для открытия/закрытия
+local OpenBtn = Instance.new("TextButton")
+OpenBtn.Size = UDim2.new(0, 48, 0, 48)
+OpenBtn.Position = UDim2.new(0.03, 0, 0.25, 0)
+OpenBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 24)
+OpenBtn.Text = "H"
+OpenBtn.TextColor3 = Color3.fromRGB(0, 240, 255)
+OpenBtn.Font = Enum.Font.GothamBold
+OpenBtn.TextSize = 22
+OpenBtn.Parent = ScreenGui
+
+Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(1, 0)
+local OpenStroke = Instance.new("UIStroke", OpenBtn)
+OpenStroke.Color = Color3.fromRGB(0, 240, 255)
+OpenStroke.Thickness = 2
+
+-- Перетаскивание кнопки H
+local dragging, dragStart, startPos
+OpenBtn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = OpenBtn.Position
+    end
+end)
+OpenBtn.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        OpenBtn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Главное меню
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 320, 0, 340)
+MainFrame.Position = UDim2.new(0.5, -160, 0.5, -170)
+MainFrame.BackgroundColor3 = Color3.fromRGB(13, 14, 20)
+MainFrame.Visible = false
+MainFrame.Parent = ScreenGui
+
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+local MainStroke = Instance.new("UIStroke", MainFrame)
+MainStroke.Color = Color3.fromRGB(0, 240, 255)
+MainStroke.Thickness = 1.5
+
+OpenBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+-- Шапка
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -55, 0, 45)
+Title.Position = UDim2.new(0, 10, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "⚡ HLURZER SCRIPT MM2"
+Title.TextColor3 = Color3.fromRGB(0, 240, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 12
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = MainFrame
+
+-- Кнопка смены языка в шапке
+local LangBtn = Instance.new("TextButton")
+LangBtn.Size = UDim2.new(0, 40, 0, 28)
+LangBtn.Position = UDim2.new(1, -48, 0, 8)
+LangBtn.BackgroundColor3 = Color3.fromRGB(22, 24, 34)
+LangBtn.Text = "RU 🇷🇺"
+LangBtn.TextColor3 = Color3.fromRGB(0, 240, 255)
+LangBtn.Font = Enum.Font.GothamBold
+LangBtn.TextSize = 10
+LangBtn.Parent = MainFrame
+Instance.new("UICorner", LangBtn).CornerRadius = UDim.new(0, 6)
+
+-- Контейнер для кнопок
+local Container = Instance.new("Frame")
+Container.Size = UDim2.new(1, -20, 1, -60)
+Container.Position = UDim2.new(0, 10, 0, 50)
+Container.BackgroundTransparency = 1
+Container.Parent = MainFrame
+
+local Layout = Instance.new("UIListLayout", Container)
+Layout.Padding = UDim.new(0, 8)
+
+-- Таблица для обновления текстов на лету
+local UIElementUpdateFuncs = {}
+
+local function CreateToggle(keyName, icon, callback)
+    local Btn = Instance.new("TextButton")
+    Btn.Size = UDim2.new(1, 0, 0, 42)
+    Btn.BackgroundColor3 = Color3.fromRGB(22, 24, 34)
+    Btn.Text = ""
+    Btn.Parent = Container
+
+    Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 8)
+    local BtnStroke = Instance.new("UIStroke", Btn)
+    BtnStroke.Color = Color3.fromRGB(35, 38, 55)
+    BtnStroke.Thickness = 1
+
+    local Label = Instance.new("TextLabel")
+    Label.Size = UDim2.new(0.68, 0, 1, 0)
+    Label.Position = UDim2.new(0, 12, 0, 0)
+    Label.BackgroundTransparency = 1
+    Label.TextColor3 = Color3.fromRGB(200, 205, 220)
+    Label.Font = Enum.Font.GothamMedium
+    Label.TextSize = 11
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+    Label.Parent = Btn
+
+    local Status = Instance.new("TextLabel")
+    Status.Size = UDim2.new(0, 60, 0, 24)
+    Status.Position = UDim2.new(1, -68, 0.5, -12)
+    Status.BackgroundColor3 = Color3.fromRGB(35, 38, 55)
+    Status.TextColor3 = Color3.fromRGB(140, 145, 160)
+    Status.Font = Enum.Font.GothamBold
+    Status.TextSize = 10
+    Status.Parent = Btn
+    Instance.new("UICorner", Status).CornerRadius = UDim.new(0, 6)
+
+    local enabled = false
+
+    -- Функция обновления текста при смене языка
+    local function UpdateText()
+        local t = Texts[Config.Lang]
+        Label.Text = icon .. "  " .. t[keyName]
+        Status.Text = enabled and t.ON or t.OFF
+    end
+    table.insert(UIElementUpdateFuncs, UpdateText)
+    UpdateText()
+
+    Btn.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        local t = Texts[Config.Lang]
+        if enabled then
+            Status.Text = t.ON
+            Status.TextColor3 = Color3.fromRGB(12, 14, 20)
+            Status.BackgroundColor3 = Color3.fromRGB(0, 240, 255)
+            BtnStroke.Color = Color3.fromRGB(0, 240, 255)
+        else
+            Status.Text = t.OFF
+            Status.TextColor3 = Color3.fromRGB(140, 145, 160)
+            Status.BackgroundColor3 = Color3.fromRGB(35, 38, 55)
+            BtnStroke.Color = Color3.fromRGB(35, 38, 55)
+        end
+        pcall(callback, enabled)
+    end)
+end
+
+-- Создаем 5 функций
+CreateToggle("ESP", "👁️", function(v) Config.ESP = v end)
+CreateToggle("Aimbot", "🎯", function(v) Config.Aimbot = v end)
+CreateToggle("Speed", "⚡", function(v) Config.Speed = v end)
+CreateToggle("Noclip", "👻", function(v) Config.Noclip = v end)
+CreateToggle("AutoShoot", "🔫", function(v) Config.AutoShoot = v end)
+
+-- Логика переключения языка по клику
+LangBtn.MouseButton1Click:Connect(function()
+    if Config.Lang == "RU" then
+        Config.Lang = "EN"
+        LangBtn.Text = "EN 🇬🇧"
+    else
+        Config.Lang = "RU"
+        LangBtn.Text = "RU 🇷🇺"
+    end
+    -- Обновляем тексты всех элементов
+    for _, updateFunc in ipairs(UIElementUpdateFuncs) do
+        updateFunc()
+    end
+end)
+
+-- 🧠 ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ЛОГИКИ MM2
+local function GetPlayerRole(player)
+    if not player or not player.Character then return "Innocent" end
+    if player.Character:FindFirstChild("Knife") or (player.Backpack and player.Backpack:FindFirstChild("Knife")) then
+        return "Murderer"
+    elseif player.Character:FindFirstChild("Gun") or (player.Backpack and player.Backpack:FindFirstChild("Gun")) then
+        return "Sheriff"
+    end
+    return "Innocent"
+end
+
+local function GetClosestPlayer()
+    local closest, minDistance = nil, math.huge
+    local myHrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not myHrp then return nil end
+
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local dist = (p.Character.HumanoidRootPart.Position - myHrp.Position).Magnitude
+            if dist < minDistance then
+                minDistance = dist
+                closest = p
+            end
+        end
+    end
+    return closest
+end
+
+local function GetMurderer()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and GetPlayerRole(p) == "Murderer" then
+            return p
+        end
+    end
+    return nil
+end
+
+-- 🔄 ГЛАВНЫЙ ИСПОЛНИТЕЛЬНЫЙ ЦИКЛ
+RunService.RenderStepped:Connect(function()
+    pcall(function()
+        local char = LocalPlayer.Character
+        if not char then return end
+
+        -- 1. Скорость
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.WalkSpeed = Config.Speed and 45 or 16
+        end
+
+        -- 2. Noclip
+        if Config.Noclip then
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") then part.CanCollide = false end
+            end
+        end
+
+        -- 3. ESP
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character then
+                local hl = p.Character:FindFirstChild("Hlurzer_ESP")
+                if Config.ESP then
+                    if not hl then
+                        hl = Instance.new("Highlight")
+                        hl.Name = "Hlurzer_ESP"
+                        hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                        hl.Parent = p.Character
+                    end
+
+                    local role = GetPlayerRole(p)
+                    if role == "Murderer" then
+                        hl.FillColor = Color3.fromRGB(255, 35, 35)
+                    elseif role == "Sheriff" then
+                        hl.FillColor = Color3.fromRGB(35, 135, 255)
+                    else
+                        hl.FillColor = Color3.fromRGB(35, 255, 100)
+                    end
+                else
+                    if hl then hl:Destroy() end
+                end
+            end
+        end
+
+        -- 4. Умная Автонаводка
+        if Config.Aimbot then
+            local myRole = GetPlayerRole(LocalPlayer)
+            local targetPlayer = nil
+
+            if myRole == "Murderer" then
+                targetPlayer = GetClosestPlayer()
+            else
+                targetPlayer = GetMurderer()
+            end
+
+            if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("Head") then
+                Camera.CFrame = CFrame.new(Camera.CFrame.Position, targetPlayer.Character.Head.Position)
+            end
+        end
+
+        -- 5. Авто-стрельба по Убийце
+        if Config.AutoShoot then
+            local gun = char:FindFirstChild("Gun") or (LocalPlayer.Backpack and LocalPlayer.Backpack:FindFirstChild("Gun"))
+            local murderer = GetMurderer()
+
+            if gun and murderer and murderer.Character and murderer.Character:FindFirstChild("HumanoidRootPart") then
+                if gun.Parent ~= char then
+                    gun.Parent = char
+                end
+                gun:Activate()
+            end
+        end
+    end)
+end)
